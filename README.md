@@ -24,8 +24,10 @@ RasBot is a ROS 2 mobile robot built using a Raspberry Pi 4, ESP32, and Slamtec 
 
 - [x] Ubuntu 24.04 installed
 - [x] ROS 2 Jazzy installed
-- [ ] RPLIDAR C1 integration
-- [ ] Motor control with ESP32
+- [x] ESP32-C3 firmware added for motor control, MPU6050, battery monitoring, and Raspberry Pi UART
+- [x] RPLIDAR ROS 2 driver built in the local workspace (source is excluded from this repository)
+- [ ] Validate the RPLIDAR C1 and ESP32-C3 on the robot hardware
+- [ ] Connect ROS 2 control and telemetry to the ESP32-C3
 - [ ] SLAM mapping
 - [ ] Autonomous navigation
 
@@ -35,10 +37,13 @@ RasBot is a ROS 2 mobile robot built using a Raspberry Pi 4, ESP32, and Slamtec 
 RasBot/
 ├── docs/
 ├── firmware/
+│   └── ESP_C3/
 ├── hardware/
 ├── maps/
-└── ros2_ws/
+└── ros2ws/
 ```
+
+See [firmware/ESP_C3/README.md](firmware/ESP_C3/README.md) for the ESP32-C3 pinout, serial protocol, and build instructions. Hardware validation is still pending.
 
 ## Goal
 
