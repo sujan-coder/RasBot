@@ -134,10 +134,33 @@ Update `left_sign`, `right_sign`, `swap_motors`, and `wheel_separation` in `ros2
 - [x] ESP32-C3 firmware built & live over `/dev/ttyAMA0` (motors, MPU6050, battery)
 - [x] Slamtec RPLIDAR C1 integrated & health verified (`10 Hz`, `/scan`)
 - [x] OV5647 CSI Camera integrated via `camera_ros` (`640x480 BGR888`)
-- [x] `rasbot_bridge` upgraded (auto-reconnect, gyro calibration, E-stop, covariances, `/diagnostics`, temp)
+- [x] `rasbot_bridge` upgraded (auto-reconnect, gyro calibration, `accel_scale`, E-stop, covariances, `/diagnostics`, temp, v2.0 FW hooks)
 - [x] `rasbot_bringup` upgraded (consistent `base_footprint` frames, RPi 4 tuned Nav2 RPP + Collision Monitor, EKF config, SLAM Toolbox, RViz2, full-stack launch, health check)
-- [ ] Physical wheel direction & odometry calibration (`motor_test.py`)
+- [x] Sensor calibration measured: RPLIDAR C1 `10.01 Hz` (`720` beams, `range_min=0.15 m`), OV5647 `28.03 FPS`, MPU6050 rest `|a|=1.1691 g` (`accel_scale=0.8553`), right motor sign (`right_sign=-1`)
+- [x] ESP32-C3 v2.0 hardened firmware written & compiled (100 kHz I2C + timeout + recovery, non-blocking UART, PWM slew limiter, 800 ms motor watchdog, reset-reason diagnostics) + `firmware/ESP_C3/flash_from_pi.py`
+- [ ] Flash ESP32-C3 v2.0 from Pi (needs BCM GPIO numbers for `BOOT`/`RST`) and re-validate PWM > 120
 - [ ] First saved room map & autonomous Nav2 goal run
+
+## Measured Calibration Summary (2026-12-28)
+
+| Sensor / Subsystem | Measured Result | Configured Value |
+| --- | --- | --- |
+| MPU6050 static accel | `AX=-0.006g`, `AY=-0.014g`, `AZ=+1.169g` (`\|a\|=1.1691g`), tilt `roll=-0.66°`, `pitch=+0.29°` | `accel_scale: 0.8553` |
+| MPU6050 static gyro | `GX=+1.18°/s`, `GY=+1.58°/s`, `GZ=+0.12°/s` | Auto-calibrated on startup (`40` samples) |
+| RPLIDAR C1 | `10.01 Hz` (`dt_std=1.8 ms`), `720` beams, `range=[0.15, 16.0] m` | `min_laser_range: 0.15`, `max_laser_range: 12.0` |
+| OV5647 CSI camera | `28.03 FPS`, `640×480 rgb8` | `640×480 BGR888` |
+| Motor signs | Right motor wired inverted | `left_sign: 1`, `right_sign: -1` |
+| v1.0 FW PWM load sweep | `0–90`: clean; `120–150`: I2C `Wire` glitches; `180/255`: ESP32 reset | Safe cap `max_pwm: 120` until v2.0 flashed |
+
+## Flashing ESP32-C3 v2.0 From the Raspberry Pi
+
+```bash
+sudo apt install esptool gpiod python3-libgpiod
+python3 ~/RasBot/firmware/ESP_C3/flash_from_pi.py \
+  --boot-gpio <PI_BCM_FOR_GPIO9> \
+  --rst-gpio <PI_BCM_FOR_EN_OPT> \
+  --bin ~/RasBot/firmware/ESP_C3/esp32c3_v2_firmware.bin
+```
 
 ## Safety Notes
 

@@ -88,6 +88,7 @@ class RasBotUARTBridge(Node):
         self.declare_parameter('imu_poll_hz', 20.0)
         self.declare_parameter('imu_calibration_samples', 40)
         self.declare_parameter('gyro_deadband_rad', 0.015)
+        self.declare_parameter('accel_scale', 1.0)
         self.declare_parameter('battery_min_v', 9.6)
         self.declare_parameter('battery_warn_v', 10.2)
         self.declare_parameter('battery_max_v', 12.6)
@@ -113,6 +114,7 @@ class RasBotUARTBridge(Node):
         self.imu_poll_hz = max(1.0, float(self.get_parameter('imu_poll_hz').value))
         self.calib_target = max(1, int(self.get_parameter('imu_calibration_samples').value))
         self.gyro_deadband_rad = float(self.get_parameter('gyro_deadband_rad').value)
+        self.accel_scale = float(self.get_parameter('accel_scale').value)
         self.battery_min_v = float(self.get_parameter('battery_min_v').value)
         self.battery_warn_v = float(self.get_parameter('battery_warn_v').value)
         self.battery_max_v = float(self.get_parameter('battery_max_v').value)
@@ -159,6 +161,10 @@ class RasBotUARTBridge(Node):
         self._last_battery_warn = 0.0
         self._last_temp_c: Optional[float] = None
         self._pong_received = False
+        self._fw_info = ''
+        self._i2c_errors = 0
+        self._i2c_recoveries = 0
+        self._reset_reason = ''
 
         # Dead-reckoning odometry state
         self._x = 0.0
@@ -372,6 +378,24 @@ class RasBotUARTBridge(Node):
             if line == 'PONG':
                 self._pong_received = True
                 self.get_logger().info('ESP32-C3 replied: PONG')
+                self._send_uart('INFO')
+            elif line.startswith('INFO,'):
+                self._fw_info = line[5:]
+                info_fields = parse_kv_fields(line)
+                if 'I2CE' in info_fields:
+                    self._i2c_errors = int(info_fields['I2CE'])
+                if 'I2CR' in info_fields:
+                    self._i2c_recoveries = int(info_fields['I2CR'])
+                if 'RST' in info_fields:
+                    self._reset_reason = str(int(info_fields['RST']))
+                self.get_logger().info(f'ESP32-C3 info: {self._fw_info}')
+            elif line == 'WATCHDOG_STOP':
+                with self._state_lock:
+                    self._motors_active = False
+                    self._last_pwm = (0, 0)
+                    self._cmd_vx = 0.0
+                    self._cmd_wz = 0.0
+                self.get_logger().warn('ESP32-C3 hardware watchdog stopped motors')
             elif line.startswith('TEL,'):
                 self._last_tel_time = self._last_rx_time
                 msg = String()
@@ -474,9 +498,9 @@ class RasBotUARTBridge(Node):
         imu_msg.angular_velocity_covariance[0] = 0.01
         imu_msg.angular_velocity_covariance[4] = 0.01
         imu_msg.angular_velocity_covariance[8] = 0.01
-        imu_msg.linear_acceleration.x = ax_g * GRAVITY_MPS2
-        imu_msg.linear_acceleration.y = ay_g * GRAVITY_MPS2
-        imu_msg.linear_acceleration.z = az_g * GRAVITY_MPS2
+        imu_msg.linear_acceleration.x = ax_g * self.accel_scale * GRAVITY_MPS2
+        imu_msg.linear_acceleration.y = ay_g * self.accel_scale * GRAVITY_MPS2
+        imu_msg.linear_acceleration.z = az_g * self.accel_scale * GRAVITY_MPS2
         imu_msg.linear_acceleration_covariance[0] = 0.1
         imu_msg.linear_acceleration_covariance[4] = 0.1
         imu_msg.linear_acceleration_covariance[8] = 0.1
@@ -598,6 +622,10 @@ class RasBotUARTBridge(Node):
             ),
             KeyValue(key='estop', value=str(estop)),
             KeyValue(key='last_pwm', value=f'{pwm_l},{pwm_r}'),
+            KeyValue(key='fw_info', value=self._fw_info or 'n/a'),
+            KeyValue(key='i2c_errors', value=str(self._i2c_errors)),
+            KeyValue(key='i2c_recoveries', value=str(self._i2c_recoveries)),
+            KeyValue(key='reset_reason', value=self._reset_reason or 'n/a'),
         ]
 
         arr = DiagnosticArray()

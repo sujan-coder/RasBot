@@ -15,5 +15,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# Firmware build scratch
+# Firmware build scratch / prebuilt binaries
 firmware/ESP_C3/src/build/
+firmware/ESP_C3/*.bin

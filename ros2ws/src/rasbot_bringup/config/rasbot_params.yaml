@@ -9,10 +9,11 @@ rasbot_uart_bridge:
     imu_frame_id: "imu_link"
     publish_odom_tf: true
 
-    # Tune these after running scripts/motor_test.py on the chassis
+    # Tune these after flashing ESP32-C3 v2.0 firmware / running motor_test.py
+    # Safe cap of 120 avoids 400kHz I2C EMI lockup seen on v1.0 firmware at PWM >= 150
     wheel_separation: 0.18
-    max_wheel_speed: 0.35
-    max_pwm: 180
+    max_wheel_speed: 0.30
+    max_pwm: 120
     min_pwm: 0
     left_sign: 1
     right_sign: -1
@@ -22,6 +23,8 @@ rasbot_uart_bridge:
     imu_poll_hz: 20.0
     imu_calibration_samples: 40
     gyro_deadband_rad: 0.015
+    # Measured rest |a| = 1.1691 g -> 1 / 1.1691 = 0.8553
+    accel_scale: 0.8553
 
     # 3S LiPo/Li-ion voltage range
     battery_min_v: 9.6
