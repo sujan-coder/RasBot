@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rasbot_bringup</name>
+  <version>0.2.0</version>
+  <description>URDF, EKF, SLAM Toolbox, Nav2, RViz, diagnostics, and bringup launch files for RasBot</description>
+  <maintainer email="sujangowda28@gmail.com">rasbot</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rasbot_bridge</exec_depend>
+  <exec_depend>rplidar_ros</exec_depend>
+  <exec_depend>camera_ros</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_amcl</exec_depend>
+  <exec_depend>teleop_twist_keyboard</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <exec_depend>compressed_image_transport</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

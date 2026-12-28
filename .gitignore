@@ -1,4 +1,19 @@
+# ROS 2 build artifacts
 ros2ws/build/
 ros2ws/install/
 ros2ws/log/
+
+# Vendored upstream ROS 2 drivers (see ros2ws/rasbot.repos)
 ros2ws/src/rplidar_ros/
+ros2ws/src/camera_ros/
+
+# Editor / PlatformIO / Python caches
+.vscode/
+.pio/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Firmware build scratch
+firmware/ESP_C3/src/build/
