@@ -124,6 +124,9 @@ def generate_launch_description():
                 'port': 8765,
                 'address': '0.0.0.0',
                 'send_buffer_limit': 10000000,
+                'ignore_unresponsive_param_nodes': True,
+                # Omit parameter polling to keep logs quiet and reduce RPi 4 CPU/DDS load
+                'capabilities': ['clientPublish', 'services', 'connectionGraph', 'assets'],
             }],
             condition=IfCondition(use_foxglove),
         ),
