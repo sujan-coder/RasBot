@@ -30,7 +30,8 @@ rasbot_uart_bridge:
     imu_calibration_samples: 80
     # 4*sigma of measured static GZ (std=0.0567 deg/s -> 0.00396 rad/s)
     gyro_deadband_rad: 0.005
-    gyro_z_scale: 1.0
+    # Matched against RPLIDAR C1 scan rotation (CCW_SLOW=1.039, CW_SLOW=1.051)
+    gyro_z_scale: 1.05
     # Fine 200-sample level-floor IMU calibration (2026-12-28):
     # AX=-0.0330g, AY=-0.0026g, AZ=+1.1666g (|a|=1.1670g, raw pitch=+1.621 deg, roll=-0.129 deg)
     accel_scale: 0.85687
