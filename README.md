@@ -154,11 +154,12 @@ Update `left_sign`, `right_sign`, `swap_motors`, and `wheel_separation` in `ros2
 
 ## Flashing ESP32-C3 v2.0 From the Raspberry Pi
 
+Confirmed wiring: `ESP32-C3 GPIO9 (BOOT) <-> Raspberry Pi BCM 17 (pin 11)`, `EN/RST` not wired.
+Firmware v2.0.0 sets `RTC_CNTL_FORCE_DOWNLOAD_BOOT` before `esp_restart()` so future reflashes from the Pi require **no button press**.
+
 ```bash
-sudo apt install esptool gpiod python3-libgpiod
 python3 ~/RasBot/firmware/ESP_C3/flash_from_pi.py \
-  --boot-gpio <PI_BCM_FOR_GPIO9> \
-  --rst-gpio <PI_BCM_FOR_EN_OPT> \
+  --boot-gpio 17 \
   --bin ~/RasBot/firmware/ESP_C3/esp32c3_v2_firmware.bin
 ```
 

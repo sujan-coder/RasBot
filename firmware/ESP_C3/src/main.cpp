@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <esp_system.h>
+#include "soc/rtc_cntl_reg.h"
+#include "soc/soc.h"
 
 // ============================================================
 // RASBOT ESP32-C3 FIRMWARE v2.0
@@ -558,7 +560,11 @@ void processCommand(const char *rawCmd)
             {
                 PiSerial.println("BOOTING");
                 delay(100);
-                ESP.restart();
+                PiSerial.flush();
+                // ESP32-C3 RTC_SW_SYS_RST does NOT re-latch GPIO9; force download boot
+                // so remote flashing from Raspberry Pi works even without EN/RST wired.
+                REG_WRITE(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+                esp_restart();
             }
             delay(10);
         }
