@@ -9,26 +9,33 @@ rasbot_uart_bridge:
     imu_frame_id: "imu_link"
     publish_odom_tf: true
 
-    # Floor-calibrated motor PWM range for v1.0 firmware:
-    # - min_pwm=85 overcomes floor stiction immediately on any non-zero /cmd_vel
-    # - max_pwm=150 gives strong floor torque while staying below v1.0 180 brownout cliff
+    # Floor-calibrated motor PWM range (measured 2026-12-28 on level floor):
+    # - min_pwm=100 gives smooth, crisp forward/reverse breakaway
+    # - turn_min_pwm=132 boosts pure in-place turns past scrub + caster friction
+    #   (CCW_140=+21.1 deg, CW_140=-21.0 deg in 0.55s, 0 errors)
+    # - max_pwm=145 avoids UART/I2C drops even when 3S pack sags to 10.63V
     wheel_separation: 0.18
     max_wheel_speed: 0.25
-    max_pwm: 150
-    min_pwm: 85
+    max_pwm: 145
+    min_pwm: 100
+    turn_min_pwm: 132
+    left_pwm_scale: 0.98
+    right_pwm_scale: 1.00
     left_sign: 1
     right_sign: -1
     swap_motors: false
     cmd_vel_timeout: 0.5
 
     imu_poll_hz: 20.0
-    imu_calibration_samples: 40
-    gyro_deadband_rad: 0.015
-    # Level-floor static IMU calibration (2026-12-28):
-    # raw AX=-0.0346g, AY=-0.0022g, AZ=+1.1673g (|a|=1.1679g, raw pitch=+1.70 deg, roll=-0.11 deg)
-    accel_scale: 0.8562
-    accel_offset_x: 0.0346
-    accel_offset_y: 0.0022
+    imu_calibration_samples: 80
+    # 4*sigma of measured static GZ (std=0.0567 deg/s -> 0.00396 rad/s)
+    gyro_deadband_rad: 0.005
+    gyro_z_scale: 1.0
+    # Fine 200-sample level-floor IMU calibration (2026-12-28):
+    # AX=-0.0330g, AY=-0.0026g, AZ=+1.1666g (|a|=1.1670g, raw pitch=+1.621 deg, roll=-0.129 deg)
+    accel_scale: 0.85687
+    accel_offset_x: 0.0330
+    accel_offset_y: 0.0026
 
     # 3S LiPo/Li-ion voltage range
     battery_min_v: 9.6

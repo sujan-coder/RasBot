@@ -79,6 +79,9 @@ class RasBotUARTBridge(Node):
         self.declare_parameter('max_wheel_speed', 0.35)
         self.declare_parameter('max_pwm', 180)
         self.declare_parameter('min_pwm', 0)
+        self.declare_parameter('turn_min_pwm', 0)
+        self.declare_parameter('left_pwm_scale', 1.0)
+        self.declare_parameter('right_pwm_scale', 1.0)
         self.declare_parameter('left_sign', 1)
         self.declare_parameter('right_sign', 1)
         self.declare_parameter('swap_motors', False)
@@ -88,6 +91,7 @@ class RasBotUARTBridge(Node):
         self.declare_parameter('imu_poll_hz', 20.0)
         self.declare_parameter('imu_calibration_samples', 40)
         self.declare_parameter('gyro_deadband_rad', 0.015)
+        self.declare_parameter('gyro_z_scale', 1.0)
         self.declare_parameter('accel_scale', 1.0)
         self.declare_parameter('accel_offset_x', 0.0)
         self.declare_parameter('accel_offset_y', 0.0)
@@ -108,6 +112,9 @@ class RasBotUARTBridge(Node):
         self.max_wheel_speed = max(0.05, float(self.get_parameter('max_wheel_speed').value))
         self.max_pwm = max(1, min(255, int(self.get_parameter('max_pwm').value)))
         self.min_pwm = max(0, min(254, int(self.get_parameter('min_pwm').value)))
+        self.turn_min_pwm = max(self.min_pwm, min(self.max_pwm, int(self.get_parameter('turn_min_pwm').value)))
+        self.left_pwm_scale = max(0.5, min(1.5, float(self.get_parameter('left_pwm_scale').value)))
+        self.right_pwm_scale = max(0.5, min(1.5, float(self.get_parameter('right_pwm_scale').value)))
         self.left_sign = 1 if int(self.get_parameter('left_sign').value) >= 0 else -1
         self.right_sign = 1 if int(self.get_parameter('right_sign').value) >= 0 else -1
         self.swap_motors = bool(self.get_parameter('swap_motors').value)
@@ -116,6 +123,7 @@ class RasBotUARTBridge(Node):
         self.imu_poll_hz = max(1.0, float(self.get_parameter('imu_poll_hz').value))
         self.calib_target = max(1, int(self.get_parameter('imu_calibration_samples').value))
         self.gyro_deadband_rad = float(self.get_parameter('gyro_deadband_rad').value)
+        self.gyro_z_scale = float(self.get_parameter('gyro_z_scale').value)
         self.accel_scale = float(self.get_parameter('accel_scale').value)
         self.accel_offset_x = float(self.get_parameter('accel_offset_x').value)
         self.accel_offset_y = float(self.get_parameter('accel_offset_y').value)
@@ -295,16 +303,21 @@ class RasBotUARTBridge(Node):
         v_left = linear_x - (angular_z * self.wheel_separation * 0.5)
         v_right = linear_x + (angular_z * self.wheel_separation * 0.5)
 
-        def scale_wheel(v: float, sign: int) -> int:
+        # In-place turning fights scrub + caster pivot friction on both wheels,
+        # so boost the effective PWM floor to turn_min_pwm during pure rotation.
+        is_pure_turn = abs(linear_x) < 0.02 and abs(angular_z) > 0.02
+        pwm_floor = self.turn_min_pwm if is_pure_turn else self.min_pwm
+
+        def scale_wheel(v: float, sign: int, trim: float) -> int:
             if abs(v) < 1e-4:
                 return 0
             ratio = max(-1.0, min(1.0, v / self.max_wheel_speed))
-            pwm_mag = self.min_pwm + abs(ratio) * (self.max_pwm - self.min_pwm)
+            pwm_mag = (pwm_floor + abs(ratio) * (self.max_pwm - pwm_floor)) * trim
             pwm = int(round(math.copysign(pwm_mag, ratio))) * sign
             return max(-self.max_pwm, min(self.max_pwm, pwm))
 
-        left_pwm = scale_wheel(v_left, self.left_sign)
-        right_pwm = scale_wheel(v_right, self.right_sign)
+        left_pwm = scale_wheel(v_left, self.left_sign, self.left_pwm_scale)
+        right_pwm = scale_wheel(v_right, self.right_sign, self.right_pwm_scale)
         if self.swap_motors:
             return right_pwm, left_pwm
         return left_pwm, right_pwm
@@ -521,7 +534,7 @@ class RasBotUARTBridge(Node):
 
         wx = (gx_deg - bx) * DEG_TO_RAD
         wy = (gy_deg - by) * DEG_TO_RAD
-        wz = (gz_deg - bz) * DEG_TO_RAD
+        wz = (gz_deg - bz) * DEG_TO_RAD * self.gyro_z_scale
         if abs(wz) < self.gyro_deadband_rad:
             wz = 0.0
 
