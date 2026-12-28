@@ -15,7 +15,7 @@ rasbot_uart_bridge:
     max_pwm: 180
     min_pwm: 0
     left_sign: 1
-    right_sign: 1
+    right_sign: -1
     swap_motors: false
     cmd_vel_timeout: 0.5
 
