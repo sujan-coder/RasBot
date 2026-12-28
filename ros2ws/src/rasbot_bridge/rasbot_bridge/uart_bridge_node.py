@@ -89,6 +89,8 @@ class RasBotUARTBridge(Node):
         self.declare_parameter('imu_calibration_samples', 40)
         self.declare_parameter('gyro_deadband_rad', 0.015)
         self.declare_parameter('accel_scale', 1.0)
+        self.declare_parameter('accel_offset_x', 0.0)
+        self.declare_parameter('accel_offset_y', 0.0)
         self.declare_parameter('battery_min_v', 9.6)
         self.declare_parameter('battery_warn_v', 10.2)
         self.declare_parameter('battery_max_v', 12.6)
@@ -115,6 +117,8 @@ class RasBotUARTBridge(Node):
         self.calib_target = max(1, int(self.get_parameter('imu_calibration_samples').value))
         self.gyro_deadband_rad = float(self.get_parameter('gyro_deadband_rad').value)
         self.accel_scale = float(self.get_parameter('accel_scale').value)
+        self.accel_offset_x = float(self.get_parameter('accel_offset_x').value)
+        self.accel_offset_y = float(self.get_parameter('accel_offset_y').value)
         self.battery_min_v = float(self.get_parameter('battery_min_v').value)
         self.battery_warn_v = float(self.get_parameter('battery_warn_v').value)
         self.battery_max_v = float(self.get_parameter('battery_max_v').value)
@@ -165,6 +169,7 @@ class RasBotUARTBridge(Node):
         self._fw_info = ''
         self._i2c_errors = 0
         self._i2c_recoveries = 0
+        self._imu_glitches = 0
         self._reset_reason = ''
 
         # Dead-reckoning odometry state
@@ -467,6 +472,19 @@ class RasBotUARTBridge(Node):
         ax_g, ay_g, az_g = fields['AX'], fields['AY'], fields['AZ']
         gx_deg, gy_deg, gz_deg = fields['GX'], fields['GY'], fields['GZ']
 
+        # Reject corrupted MPU6050 I2C glitch frames caused by motor EMI
+        # (e.g. full-scale 250.13 deg/s rail spike or impossible |a|)
+        raw_acc_norm = math.sqrt(ax_g * ax_g + ay_g * ay_g + az_g * az_g)
+        if (
+            abs(gx_deg) >= 249.0
+            or abs(gy_deg) >= 249.0
+            or abs(gz_deg) >= 249.0
+            or raw_acc_norm < 0.35
+            or raw_acc_norm > 1.95
+        ):
+            self._imu_glitches += 1
+            return
+
         with self._state_lock:
             if not self._calibrated:
                 self._calib_samples.append((gx_deg, gy_deg, gz_deg))
@@ -508,8 +526,8 @@ class RasBotUARTBridge(Node):
         imu_msg.angular_velocity_covariance[0] = 0.01
         imu_msg.angular_velocity_covariance[4] = 0.01
         imu_msg.angular_velocity_covariance[8] = 0.01
-        imu_msg.linear_acceleration.x = ax_g * self.accel_scale * GRAVITY_MPS2
-        imu_msg.linear_acceleration.y = ay_g * self.accel_scale * GRAVITY_MPS2
+        imu_msg.linear_acceleration.x = (ax_g + self.accel_offset_x) * self.accel_scale * GRAVITY_MPS2
+        imu_msg.linear_acceleration.y = (ay_g + self.accel_offset_y) * self.accel_scale * GRAVITY_MPS2
         imu_msg.linear_acceleration.z = az_g * self.accel_scale * GRAVITY_MPS2
         imu_msg.linear_acceleration_covariance[0] = 0.1
         imu_msg.linear_acceleration_covariance[4] = 0.1
@@ -635,6 +653,7 @@ class RasBotUARTBridge(Node):
             KeyValue(key='fw_info', value=self._fw_info or 'n/a'),
             KeyValue(key='i2c_errors', value=str(self._i2c_errors)),
             KeyValue(key='i2c_recoveries', value=str(self._i2c_recoveries)),
+            KeyValue(key='imu_glitches_dropped', value=str(self._imu_glitches)),
             KeyValue(key='reset_reason', value=self._reset_reason or 'n/a'),
         ]
 

@@ -9,12 +9,13 @@ rasbot_uart_bridge:
     imu_frame_id: "imu_link"
     publish_odom_tf: true
 
-    # Tune these after flashing ESP32-C3 v2.0 firmware / running motor_test.py
-    # Safe cap of 120 avoids 400kHz I2C EMI lockup seen on v1.0 firmware at PWM >= 150
+    # Floor-calibrated motor PWM range for v1.0 firmware:
+    # - min_pwm=85 overcomes floor stiction immediately on any non-zero /cmd_vel
+    # - max_pwm=150 gives strong floor torque while staying below v1.0 180 brownout cliff
     wheel_separation: 0.18
-    max_wheel_speed: 0.30
-    max_pwm: 120
-    min_pwm: 0
+    max_wheel_speed: 0.25
+    max_pwm: 150
+    min_pwm: 85
     left_sign: 1
     right_sign: -1
     swap_motors: false
@@ -23,8 +24,11 @@ rasbot_uart_bridge:
     imu_poll_hz: 20.0
     imu_calibration_samples: 40
     gyro_deadband_rad: 0.015
-    # Measured rest |a| = 1.1691 g -> 1 / 1.1691 = 0.8553
-    accel_scale: 0.8553
+    # Level-floor static IMU calibration (2026-12-28):
+    # raw AX=-0.0346g, AY=-0.0022g, AZ=+1.1673g (|a|=1.1679g, raw pitch=+1.70 deg, roll=-0.11 deg)
+    accel_scale: 0.8562
+    accel_offset_x: 0.0346
+    accel_offset_y: 0.0022
 
     # 3S LiPo/Li-ion voltage range
     battery_min_v: 9.6
