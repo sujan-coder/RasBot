@@ -170,6 +170,7 @@ class RasBotUARTBridge(Node):
         self._i2c_errors = 0
         self._i2c_recoveries = 0
         self._imu_glitches = 0
+        self._gy_pinned_warned = False
         self._reset_reason = ''
 
         # Dead-reckoning odometry state
@@ -472,18 +473,26 @@ class RasBotUARTBridge(Node):
         ax_g, ay_g, az_g = fields['AX'], fields['AY'], fields['AZ']
         gx_deg, gy_deg, gz_deg = fields['GX'], fields['GY'], fields['GZ']
 
-        # Reject corrupted MPU6050 I2C glitch frames caused by motor EMI
-        # (e.g. full-scale 250.13 deg/s rail spike or impossible |a|)
+        # Protect 2D navigation from MPU6050 I2C EMI glitches:
+        # - Drop frame only if yaw rate (GZ) or |a| is corrupted
+        # - Clamp stuck/pinned roll/pitch gyro axes (e.g. GY latched at +250.13 deg/s)
+        #   so planar /imu/data_raw and /odom keep running uninterrupted
         raw_acc_norm = math.sqrt(ax_g * ax_g + ay_g * ay_g + az_g * az_g)
-        if (
-            abs(gx_deg) >= 249.0
-            or abs(gy_deg) >= 249.0
-            or abs(gz_deg) >= 249.0
-            or raw_acc_norm < 0.35
-            or raw_acc_norm > 1.95
-        ):
+        if abs(gz_deg) >= 249.0 or raw_acc_norm < 0.35 or raw_acc_norm > 1.95:
             self._imu_glitches += 1
             return
+        if abs(gx_deg) >= 249.0:
+            gx_deg = 0.0
+            self._imu_glitches += 1
+        if abs(gy_deg) >= 249.0:
+            if not self._gy_pinned_warned:
+                self._gy_pinned_warned = True
+                self.get_logger().warn(
+                    f'MPU6050 GY rail-pinned ({gy_deg:.2f} deg/s) — clamping GY to 0.0; '
+                    'power-cycle robot to reset MPU6050 register'
+                )
+            gy_deg = 0.0
+            self._imu_glitches += 1
 
         with self._state_lock:
             if not self._calibrated:
