@@ -31,6 +31,8 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument('map', default_value=''),
         DeclareLaunchArgument('use_camera', default_value='true'),
+        DeclareLaunchArgument('camera_width', default_value='320'),
+        DeclareLaunchArgument('camera_height', default_value='240'),
         DeclareLaunchArgument('use_foxglove', default_value='true'),
         DeclareLaunchArgument('use_ekf', default_value='false'),
         DeclareLaunchArgument('serial_port', default_value='/dev/ttyAMA0'),
@@ -43,6 +45,8 @@ def generate_launch_description():
             ),
             launch_arguments={
                 'use_camera': use_camera,
+                'camera_width': LaunchConfiguration('camera_width'),
+                'camera_height': LaunchConfiguration('camera_height'),
                 'use_foxglove': use_foxglove,
                 'use_ekf': use_ekf,
                 'serial_port': serial_port,

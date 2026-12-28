@@ -206,7 +206,7 @@ class RasBotUARTBridge(Node):
                     pass
                 self.ser = None
             try:
-                self.ser = serial.Serial(self.port, self.baud, timeout=0.1, write_timeout=0.2)
+                self.ser = serial.Serial(self.port, self.baud, timeout=0.1, write_timeout=1.0)
                 self._serial_connected = True
                 self.get_logger().info(f'UART connected: {self.port} @ {self.baud}')
                 return True

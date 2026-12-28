@@ -350,3 +350,7 @@ docking_server:
       projection_time: 5.0
       simulation_step: 0.1
       dock_collision_threshold: 0.3
+
+lifecycle_manager_navigation:
+  ros__parameters:
+    bond_timeout: 10.0
