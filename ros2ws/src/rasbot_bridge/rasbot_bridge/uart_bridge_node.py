@@ -161,6 +161,7 @@ class RasBotUARTBridge(Node):
         self._last_battery_warn = 0.0
         self._last_temp_c: Optional[float] = None
         self._pong_received = False
+        self._info_supported = True
         self._fw_info = ''
         self._i2c_errors = 0
         self._i2c_recoveries = 0
@@ -355,15 +356,18 @@ class RasBotUARTBridge(Node):
     # ------------------------------------------------------------------
     def _serial_read_loop(self) -> None:
         while self._running and rclpy.ok():
-            ser = self.ser
-            if ser is None or not ser.is_open:
+            if not self._serial_connected:
                 time.sleep(0.2)
                 continue
+            with self._serial_lock:
+                ser = self.ser
+                if ser is None or not ser.is_open:
+                    time.sleep(0.2)
+                    continue
             try:
                 raw = ser.readline()
             except Exception as exc:
-                if self._running:
-                    self._serial_connected = False
+                if self._running and self._serial_connected:
                     self.get_logger().warning(f'UART read error: {exc}')
                 time.sleep(0.2)
                 continue
@@ -378,7 +382,8 @@ class RasBotUARTBridge(Node):
             if line == 'PONG':
                 self._pong_received = True
                 self.get_logger().info('ESP32-C3 replied: PONG')
-                self._send_uart('INFO')
+                if self._info_supported:
+                    self._send_uart('INFO')
             elif line.startswith('INFO,'):
                 self._fw_info = line[5:]
                 info_fields = parse_kv_fields(line)
@@ -412,6 +417,11 @@ class RasBotUARTBridge(Node):
                 self._handle_imu_fields(fields)
                 if 'TEMP' in fields:
                     self._publish_temp(fields['TEMP'])
+            elif line == 'ERROR,UNKNOWN_COMMAND=INFO':
+                if self._info_supported:
+                    self._info_supported = False
+                    self._fw_info = 'v1.x'
+                    self.get_logger().info('ESP32-C3 firmware v1.x detected (no INFO command)')
             elif line.startswith('ERROR,'):
                 self.get_logger().warn(f'ESP32-C3 error: {line}')
             elif line.startswith('BOOT'):
