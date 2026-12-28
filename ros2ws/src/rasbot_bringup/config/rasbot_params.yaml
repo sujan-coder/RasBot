@@ -9,16 +9,15 @@ rasbot_uart_bridge:
     imu_frame_id: "imu_link"
     publish_odom_tf: true
 
-    # Floor-calibrated motor PWM range (measured 2026-12-28 on level floor):
-    # - min_pwm=100 gives smooth, crisp forward/reverse breakaway
-    # - turn_min_pwm=132 boosts pure in-place turns past scrub + caster friction
-    #   (CCW_140=+21.1 deg, CW_140=-21.0 deg in 0.55s, 0 errors)
-    # - max_pwm=145 avoids UART/I2C drops even when 3S pack sags to 10.63V
+    # Max reliable power for belt-driven chassis on v1.0 ESP32-C3 firmware:
+    # - min_pwm=120 gives strong overall movement immediately
+    # - turn_min_pwm=145 delivers near-max torque (145-150) on every turn past belt friction
+    # - max_pwm=150 is the measured reliable ceiling (155-165 drops STATUS under load)
     wheel_separation: 0.18
     max_wheel_speed: 0.25
-    max_pwm: 145
-    min_pwm: 100
-    turn_min_pwm: 132
+    max_pwm: 150
+    min_pwm: 120
+    turn_min_pwm: 145
     left_pwm_scale: 0.98
     right_pwm_scale: 1.00
     left_sign: 1
